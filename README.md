@@ -5,6 +5,12 @@
 ![Flutter](https://img.shields.io/badge/Flutter-Dart-02569B?style=flat-square&logo=flutter)
 ![Node.js](https://img.shields.io/badge/API-Express-339933?style=flat-square&logo=node.js)
 
+## Pré-visualização
+
+<p align="center">
+  <img src="docs/images/painel.png" alt="Painel admin Nexus Driver" width="900"/>
+</p>
+
 ## O que faz
 
 ### App (`app/`)
