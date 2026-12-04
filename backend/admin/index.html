@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nexus Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="login" class="login-wrap">
+    <div class="login-card">
+      <div class="login-mark">N</div>
+      <h1>Nexus Admin</h1>
+      <p>Painel operacional · clientes, planos, keys e suporte</p>
+      <label>URL da API</label>
+      <input id="apiUrl" value="" placeholder="http://127.0.0.1:3847" autocomplete="url" />
+      <label>Nick</label>
+      <input id="adminNick" type="text" placeholder="seu nick" autocomplete="username" />
+      <label>Senha</label>
+      <input id="adminPass" type="password" placeholder="sua senha" autocomplete="current-password" />
+      <button id="btnLogin" type="button">Entrar no painel</button>
+      <p id="loginErr" class="err"></p>
+    </div>
+  </div>
+
+  <div id="app" class="hidden shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark">N</span>
+        <div>
+          <strong>Nexus</strong>
+          <small>Admin Console</small>
+        </div>
+      </div>
+      <nav>
+        <p class="nav-label">Operação</p>
+        <button data-tab="overview" class="active">Visão geral</button>
+        <button data-tab="users">Clientes</button>
+        <button data-tab="online">Online agora</button>
+        <button data-tab="expired">Vencidos</button>
+        <button data-tab="unused">Baixou / não usou</button>
+        <p class="nav-label">Financeiro</p>
+        <button data-tab="finance">Caixa / Receita</button>
+        <button data-tab="payments">Pagamentos</button>
+        <button data-tab="coupons">Cupons</button>
+        <button data-tab="keys">License Keys</button>
+        <button data-tab="plans">Planos</button>
+        <button data-tab="expiring">Vence em 3 dias</button>
+        <p class="nav-label">Suporte</p>
+        <button data-tab="errors">Erros / Relatos</button>
+        <button data-tab="banned">Banidos</button>
+        <button data-tab="tools">Ferramentas</button>
+      </nav>
+      <div class="sidebar-foot">
+        <button id="btnRefresh" class="ghost" type="button">Atualizar</button>
+        <button id="btnLogout" class="ghost danger" type="button">Sair</button>
+      </div>
+    </aside>
+
+    <main>
+      <header class="top">
+        <div>
+          <h2 id="tabTitle">Visão geral</h2>
+          <p id="tabHint" class="hint">Resumo ao vivo da base</p>
+        </div>
+        <div class="top-actions">
+          <span id="clock" class="clock"></span>
+          <button id="btnExportCsv" class="ghost" type="button">Exportar CSV</button>
+        </div>
+      </header>
+
+      <section id="overview" class="tab">
+        <div class="hero-strip">
+          <div class="hero-card">
+            <h3>Operação Nexus</h3>
+            <p>Dias sempre corridos · grants em lote · avisos no app do cliente · renovação automática pós-vencimento.</p>
+            <div class="hero-actions">
+              <button type="button" class="chip" data-tab-jump="users">Clientes</button>
+              <button type="button" class="chip ok" data-tab-jump="online">Online</button>
+              <button type="button" class="chip warn" data-tab-jump="expired">Vencidos</button>
+              <button type="button" class="chip" data-tab-jump="keys">Gerar keys</button>
+              <button type="button" class="chip" data-tab-jump="tools">Ferramentas</button>
+            </div>
+          </div>
+          <div class="hero-side" id="heroSide"></div>
+        </div>
+        <div class="stats" id="stats"></div>
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head">
+              <h3>Últimos eventos</h3>
+            </div>
+            <div id="recentEvents" class="list"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <h3>Erros / relatos recentes</h3>
+              <button id="btnJumpErrors" class="ghost sm" type="button">Ver todos</button>
+            </div>
+            <div id="recentErrors" class="list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="users" class="tab hidden">
+        <div class="toolbar">
+          <input id="userSearch" placeholder="Buscar nome, e-mail, telefone, IP…" />
+          <select id="userFilterPlan">
+            <option value="all">Todos os planos</option>
+            <option value="active">Plano ativo</option>
+            <option value="expired">Vencido</option>
+            <option value="none">Sem plano</option>
+            <option value="trial">Dias grátis</option>
+            <option value="banned">Banidos</option>
+          </select>
+          <button id="btnSelectFiltered" class="ghost" type="button">Selecionar filtrados</button>
+          <button id="btnClearSelection" class="ghost" type="button">Limpar seleção</button>
+        </div>
+        <div class="bulk-bar" id="bulkBar">
+          <span class="count" id="bulkCount">0 selecionados</span>
+          <button type="button" class="chip ok" id="btnBulk7">+7 dias</button>
+          <button type="button" class="chip ok" id="btnBulk30">+30 dias</button>
+          <button type="button" class="chip" id="btnBulk90">+90 dias</button>
+          <button type="button" class="chip" id="btnBulkGrant">Grant custom</button>
+          <button type="button" class="chip warn" id="btnBulkNotice">Avisar no app</button>
+          <button type="button" class="chip danger" id="btnBulkBan">Banir lote</button>
+        </div>
+        <div class="table-wrap"><table id="usersTable"></table></div>
+      </section>
+
+      <section id="online" class="tab hidden">
+        <p class="hint">Heartbeat nos últimos 2 minutos.</p>
+        <div class="table-wrap"><table id="onlineTable"></table></div>
+      </section>
+
+      <section id="expired" class="tab hidden">
+        <p class="hint">Plano vencido (dias corridos) sem renovação — reative em lote ou exporte para cobrança.</p>
+        <div class="toolbar">
+          <button id="btnExportExpired" class="ghost" type="button">Exportar vencidos</button>
+          <button id="btnExtendExpired7" class="chip ok" type="button">+7 dias em todos vencidos</button>
+          <button id="btnExtendExpired30" class="chip ok" type="button">+30 dias em todos vencidos</button>
+          <button id="btnNotifyExpired" class="chip warn" type="button">Avisar todos vencidos</button>
+        </div>
+        <div class="table-wrap"><table id="expiredTable"></table></div>
+      </section>
+
+      <section id="unused" class="tab hidden">
+        <p class="hint">Cadastrou / baixou e ainda não abriu o app ou não usou recursos.</p>
+        <div class="table-wrap"><table id="unusedTable"></table></div>
+      </section>
+
+      <section id="finance" class="tab hidden">
+        <div class="stats" id="financeStats"></div>
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><h3>Pagos recentes</h3></div>
+            <div id="financePaid" class="list"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>PIX pendentes</h3></div>
+            <div id="financePending" class="list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="payments" class="tab hidden">
+        <div class="toolbar">
+          <input id="paySearch" placeholder="Buscar user, TX, plano…" />
+          <select id="payFilterStatus">
+            <option value="all">Todos status</option>
+            <option value="paid">Pago</option>
+            <option value="pending">Pendente</option>
+            <option value="expired">Expirado</option>
+            <option value="failed">Falhou</option>
+          </select>
+        </div>
+        <div class="table-wrap"><table id="paymentsTable"></table></div>
+      </section>
+
+      <section id="coupons" class="tab hidden">
+        <div class="panel">
+          <div class="panel-head"><h3>Criar cupom</h3></div>
+          <p class="hint">percent = % off · fixed = R$ off · days = dias bônus no plano.</p>
+          <div class="form-grid">
+            <label>Código<input id="couponCode" placeholder="PRIMEIRA10" /></label>
+            <label>Tipo
+              <select id="couponType">
+                <option value="percent">% desconto</option>
+                <option value="fixed">R$ fixo</option>
+                <option value="days">Dias bônus</option>
+              </select>
+            </label>
+            <label>Valor<input id="couponValue" type="number" min="0" step="0.01" value="10" /></label>
+            <label>Máx. usos<input id="couponMax" type="number" min="1" placeholder="ilimitado" /></label>
+            <label>Expira em<input id="couponExpires" type="datetime-local" /></label>
+            <label class="span-2">Nota<input id="couponNote" placeholder="campanha WhatsApp" /></label>
+          </div>
+          <div class="toolbar" style="margin-top:12px">
+            <button id="btnCreateCoupon" class="primary" type="button">Criar cupom</button>
+            <button id="btnRefreshCoupons" class="ghost" type="button">Atualizar</button>
+          </div>
+        </div>
+        <div class="table-wrap" style="margin-top:12px"><table id="couponsTable"></table></div>
+      </section>
+
+      <section id="expiring" class="tab hidden">
+        <p class="hint">Clientes com plano ativo que vencem em até 3 dias corridos — cobramos antes de cair.</p>
+        <div class="toolbar">
+          <button id="btnNotifyExpiring" class="chip warn" type="button">Avisar todos (vence logo)</button>
+        </div>
+        <div class="table-wrap"><table id="expiringTable"></table></div>
+      </section>
+
+      <section id="keys" class="tab hidden">
+        <div class="panel key-form">
+          <div class="panel-head">
+            <h3>Gerar license key</h3>
+          </div>
+          <p class="hint">Crie uma key com plano e validade. O cliente resgata no app.</p>
+          <div class="form-grid">
+            <label>Plano
+              <select id="keyPlan">
+                <option value="monthly">Mensal</option>
+                <option value="quarterly">Trimestral</option>
+                <option value="yearly">Anual</option>
+              </select>
+            </label>
+            <label>Modo
+              <select id="keyMode">
+                <option value="date">Data final fixa</option>
+                <option value="days">Dias a partir do resgate</option>
+              </select>
+            </label>
+            <label id="keyExpiresWrap">Válido até
+              <input id="keyExpiresAt" type="datetime-local" />
+            </label>
+            <label id="keyDaysWrap" class="hidden">Dias
+              <input id="keyDays" type="number" min="1" max="3660" value="30" />
+            </label>
+            <label>Quantidade
+              <input id="keyQty" type="number" min="1" max="50" value="1" />
+            </label>
+            <label>Nota (opcional)
+              <input id="keyNote" placeholder="ex: cliente WhatsApp João" />
+            </label>
+          </div>
+          <div class="toolbar" style="margin-top:14px">
+            <button id="btnCreateKeys" type="button" class="primary">Gerar key(s)</button>
+            <button id="btnRefreshKeys" type="button" class="ghost">Atualizar lista</button>
+            <button id="btnCopyLastKeys" type="button" class="ghost">Copiar geradas</button>
+          </div>
+          <pre id="keyCreatedOut" class="key-out"></pre>
+        </div>
+        <div class="toolbar">
+          <input id="keySearch" placeholder="Filtrar código, nota, status…" />
+          <select id="keyFilterStatus">
+            <option value="all">Todos</option>
+            <option value="unused">Livre</option>
+            <option value="used">Usada</option>
+            <option value="revoked">Revogada</option>
+          </select>
+        </div>
+        <div class="table-wrap"><table id="keysTable"></table></div>
+      </section>
+
+      <section id="plans" class="tab hidden">
+        <p class="hint">Catálogo comercial usado no app e no grant manual.</p>
+        <div class="plans-grid" id="plansGrid"></div>
+      </section>
+
+      <section id="errors" class="tab hidden">
+        <div class="toolbar">
+          <input id="errSearch" placeholder="Buscar mensagem, e-mail, categoria…" />
+          <select id="errFilterKind">
+            <option value="all">Todos</option>
+            <option value="error">Erros</option>
+            <option value="user_report">Relatos</option>
+          </select>
+          <button id="btnClearErrors" class="danger" type="button">Limpar log</button>
+        </div>
+        <div class="table-wrap"><table id="errorsTable"></table></div>
+      </section>
+
+      <section id="banned" class="tab hidden">
+        <p class="hint">Contas bloqueadas. Use o detalhe do cliente para desbanir.</p>
+        <div class="table-wrap"><table id="bannedTable"></table></div>
+      </section>
+
+      <section id="tools" class="tab hidden">
+        <div class="grid-3">
+          <div class="panel">
+            <h3>Saúde da API</h3>
+            <div id="healthBox" class="mono-box">Clique em checar…</div>
+            <div class="toolbar" style="margin-top:12px">
+              <button id="btnHealth" class="primary" type="button">Checar /health</button>
+            </div>
+          </div>
+          <div class="panel">
+            <h3>Ações em quantidade</h3>
+            <p class="hint">Use a aba Clientes com seleção, ou estes atalhos globais.</p>
+            <div class="quick-grid">
+              <button type="button" class="chip ok" id="btnToolExtend7">+7d vencidos</button>
+              <button type="button" class="chip ok" id="btnToolExtend30">+30d vencidos</button>
+              <button type="button" class="chip warn" id="btnToolNotifyExpired">Avisar vencidos</button>
+              <button type="button" class="chip warn" id="btnToolNotifyNoPlan">Avisar sem plano</button>
+              <button type="button" class="chip" data-tab-jump="keys">Gerar 10 keys</button>
+              <button type="button" class="chip" data-tab-jump="users">Selecionar clientes</button>
+              <button type="button" class="chip" data-tab-jump="expired">Fila vencidos</button>
+            </div>
+          </div>
+          <div class="panel">
+            <h3>Broadcast / aviso</h3>
+            <p class="hint">Enfileira popup + notificação no app (confirma quando o cliente vê).</p>
+            <label>Título<input id="broadcastTitle" value="Contrate o Nexus" /></label>
+            <label>Mensagem<textarea id="broadcastMsg" rows="3">Seu acesso está sem plano ativo. O copiloto evita corrida que não paga a gasolina — assine agora e volte a filtrar ofertas com critério.</textarea></label>
+            <div class="toolbar" style="margin-top:10px">
+              <button id="btnBroadcastNoPlan" class="primary" type="button">Enviar a quem está sem plano</button>
+              <button id="btnBroadcastExpired" class="ghost" type="button">Só vencidos</button>
+              <button id="btnBroadcastSelected" class="ghost" type="button">Só selecionados</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="userModal">
+    <form method="dialog" class="modal">
+      <header>
+        <div>
+          <h3 id="modalTitle">Cliente</h3>
+          <p id="modalSub" class="hint"></p>
+        </div>
+        <button value="cancel" class="ghost icon" type="submit" aria-label="Fechar">✕</button>
+      </header>
+      <div id="modalBody"></div>
+      <div class="quick-grant">
+        <button type="button" class="chip ok" data-quick-grant="7">+7 dias</button>
+        <button type="button" class="chip ok" data-quick-grant="15">+15 dias</button>
+        <button type="button" class="chip ok" data-quick-grant="30">+30 dias</button>
+        <button type="button" class="chip" data-quick-grant="90">+90 dias</button>
+        <button type="button" class="chip" id="btnPushNoticeOne">Avisar no app</button>
+        <button type="button" class="chip warn" id="btnResetPassword">Reset senha</button>
+        <a id="btnWhatsapp" class="chip ok" href="#" target="_blank" rel="noopener">WhatsApp</a>
+      </div>
+      <div class="panel" style="margin-top:10px">
+        <div class="panel-head"><h3>CRM / suporte</h3></div>
+        <div class="form-grid">
+          <label>Tipo
+            <select id="crmKind">
+              <option value="nota">Nota</option>
+              <option value="cobranca">Já cobrei</option>
+              <option value="key">Key enviada</option>
+              <option value="reembolso">Reembolso</option>
+              <option value="suporte">Suporte</option>
+            </select>
+          </label>
+          <label class="span-2">Registro
+            <input id="crmText" placeholder="ex: cobrei no Zap, pediu key mensal…" />
+          </label>
+        </div>
+        <div class="toolbar" style="margin-top:8px">
+          <button type="button" id="btnCrmAdd" class="primary">Salvar no histórico</button>
+        </div>
+        <div id="crmList" class="list" style="max-height:160px;margin-top:8px"></div>
+      </div>
+      <footer class="modal-actions">
+        <button type="button" id="btnGrant" class="primary">Liberar / estender plano</button>
+        <button type="button" id="btnBan" class="danger">Banir</button>
+        <button type="button" id="btnUnban">Desbanir</button>
+        <button type="button" id="btnReset">Resetar dados</button>
+        <button type="button" id="btnDelete" class="danger">Apagar conta</button>
+        <button type="button" id="btnSaveNotes">Salvar notas</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="grantModal">
+    <form method="dialog" class="modal">
+      <header>
+        <h3>Liberar / estender plano</h3>
+        <button value="cancel" class="ghost icon" type="submit">✕</button>
+      </header>
+      <p class="hint">Sempre em <b>dias corridos</b> — conta mesmo se o cliente não abrir o app.</p>
+      <div class="form-grid">
+        <label>Plano
+          <select id="grantPlan">
+            <option value="monthly">Mensal (30 dias)</option>
+            <option value="quarterly">Trimestral (90 dias)</option>
+            <option value="yearly">Anual (365 dias)</option>
+            <option value="free">7 dias grátis</option>
+          </select>
+        </label>
+        <label>Modo
+          <select id="grantMode">
+            <option value="plan">Dias do plano (empilha se ativo)</option>
+            <option value="days">Dias corridos custom</option>
+            <option value="date">Data final fixa</option>
+          </select>
+        </label>
+        <label id="grantDaysWrap" class="hidden">Dias
+          <input id="grantDays" type="number" min="1" max="3660" value="30" />
+        </label>
+        <label id="grantDateWrap" class="hidden">Válido até
+          <input id="grantExpiresAt" type="datetime-local" />
+        </label>
+        <label class="span-2">Nota interna
+          <input id="grantNote" placeholder="motivo / conversa" />
+        </label>
+      </div>
+      <footer class="modal-actions">
+        <button type="button" id="btnGrantConfirm" class="primary">Confirmar grant</button>
+        <button value="cancel" class="ghost" type="submit">Cancelar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="app.js"></script>
+</body>
+</html>

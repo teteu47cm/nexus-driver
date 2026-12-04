@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Nexus Driver</string>
+    <string name="nexus_accessibility_description">Nexus Copiloto lê telas dos apps de corrida que você habilitar para classificar ofertas. Não enviamos dados sem sua conta Nexus.</string>
+    <string name="nexus_fgs_special_use">Copiloto para motoristas — monitoramento de ofertas em apps de mobilidade.</string>
+</resources>
