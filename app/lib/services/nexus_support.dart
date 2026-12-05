@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:nexus_driver/services/nexus_native_bridge.dart';
 
 abstract final class NexusSupport {
-  static const developerName = 'Matheus Araujo';
+  static const developerName = 'Matheus Alencar de Araújo';
 
   /// WhatsApp suporte — bate com cadastro backend `51981816401`.
   static const phoneE164 = '5551981816401';
